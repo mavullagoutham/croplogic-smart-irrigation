@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>CropLogic - Smart Irrigation</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: "Segoe UI", sans-serif;
+    background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)),
+                url('/images/bg-2.jpg') no-repeat center center/cover;
+    min-height: 100vh;
+    color: white;
+}
+
+/* Layout */
+.app-container {
+    display: flex;
+}
+
+/* Sidebar */
+.sidebar {
+    width: 220px;
+    background: linear-gradient(180deg, #1b5e20, #0d3b12);
+    height: 100vh;
+    padding: 25px;
+    color: white;
+}
+
+.sidebar li.active {
+    background: rgba(255,255,255,0.15);
+    padding-left: 10px;
+    border-radius: 6px;
+}
+
+.sidebar h2 {
+    margin-bottom: 30px;
+}
+
+.sidebar ul {
+    list-style: none;
+    padding: 0;
+}
+
+.sidebar li {
+    padding: 12px 0;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.sidebar li:hover {
+    padding-left: 8px;
+    color: #4caf50;
+}
+
+/* Main */
+.main-content {
+    flex: 1;
+    padding: 40px;
+}
+
+/* Sections */
+.section {
+    display: none;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.section.active {
+    display: block;
+    opacity: 1;
+}
+
+/* Cards */
+.form-card, .stat-card, .farmer-card {
+    background: white;
+    color: black;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+}
+
+.form-card {
+    width: 320px;
+}
+
+.form-card input {
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 12px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+}
+
+.form-card button {
+    width: 100%;
+    padding: 10px;
+    background: #2e7d32;
+    border: none;
+    border-radius: 6px;
+    color: white;
+    cursor: pointer;
+}
+
+.stats-container {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.stat-card,
+.weather-card {
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(15px);
+    -webkit-backdrop-filter: blur(15px);
+    border-radius: 16px;
+    padding: 20px;
+    color: white;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    border: 1px solid rgba(255,255,255,0.2);
+    transition: 0.3s ease;
+}
+
+.stat-card:hover,
+.weather-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 40px rgba(0,0,0,0.5);
+}
+
+.weather-card img {
+    display:block;
+    margin-bottom:10px;
+}
+
+.cards-container {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.farmer-card {
+    width: 250px;
+    transition: 0.3s;
+}
+
+.farmer-card:hover {
+    transform: translateY(-6px);
+}
+
+.card-buttons {
+    margin-top: 10px;
+}
+
+.edit-btn, .delete-btn {
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    color: white;
+}
+
+.edit-btn { background: #2e7d32; }
+.delete-btn { background: red; }
+
+.top-header {
+    margin-bottom: 30px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.logout-btn {
+    background: red;
+    padding: 8px 15px;
+    border: none;
+    border-radius: 6px;
+    color: white;
+    cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app-container">
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <h2>🌱 CropLogic</h2>
+        <ul>
+            <li onclick="showDashboard(); setActive(this)">Dashboard</li>
+            <li onclick="showForm()">Add Farmer</li>
+            <li onclick="showFarmers()">Saved Farmers</li>
+            <li onclick="showAbout()">About</li>
+            <li onclick="logout()">Logout</li>
+        </ul>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+
+        <div class="top-header">
+            <h1>Smart Irrigation & Profit Estimation</h1>
+            <button class="logout-btn" onclick="logout()">Logout</button>
+        </div>
+
+        <!-- Dashboard -->
+        <div id="dashboardSection" class="section active">
+            <div class="stats-container" id="stats"></div>
+            <div class="weather-card" id="weatherCard">
+            <h4>Weather</h4>
+            <p>⏳ Fetching weather data...</p></div>
+        </div>
+
+        <!-- Add Farmer -->
+        <div id="formSection" class="section">
+            <div class="form-card">
+                <h2>Add Farmer</h2>
+                <form id="farmerForm">
+                    <input type="text" id="cropName" placeholder="Crop Name" required>
+                    <input type="number" id="landArea" placeholder="Land Area (Acres)" required>
+                    <input type="text" id="soilType" placeholder="Soil Type" required>
+                    <button type="submit" id="submitBtn">Save Farmer</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Saved Farmers -->
+        <div id="farmersSection" class="section">
+            <h2>Saved Farmers</h2>
+            <div class="cards-container" id="farmerTable"></div>
+        </div>
+
+        <!-- About Section -->
+<div id="aboutSection" class="section">
+    <h2>About CropLogic</h2>
+    <p>
+        CropLogic is a Smart Irrigation & Profit Estimation System
+        designed to help farmers optimize water usage and increase profitability.
+    </p>
+    <p>
+        The system calculates estimated water requirement, fertilizer suggestion,
+        and profit estimation based on land area and crop type.
+    </p>
+    <p>
+        Technologies Used:
+        <br>• Spring Boot (Backend)
+        <br>• MySQL (Database)
+        <br>• HTML, CSS, JavaScript (Frontend)
+    </p>
+</div>
+    </div>
+</div>
+
+<script>
+
+if(localStorage.getItem("loggedIn") !== "true"){
+    window.location.href = "login.html";
+}
+
+let editingId = null;
+const form = document.getElementById("farmerForm");
+
+form.addEventListener("submit", function(event){
+    event.preventDefault();
+
+    const data = {
+        cropName: document.getElementById("cropName").value,
+        landArea: parseFloat(document.getElementById("landArea").value),
+        soilType: document.getElementById("soilType").value
+    };
+
+    const email = localStorage.getItem("userEmail");
+
+    if(editingId === null){
+        fetch(`/api/farmers?email=${email}`,{
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify(data)
+        }).then(()=> loadFarmers());
+    } else {
+        fetch(`/api/farmers/${editingId}`,{
+            method:"PUT",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify(data)
+        }).then(()=>{
+            editingId=null;
+            document.getElementById("submitBtn").innerText="Save Farmer";
+            loadFarmers();
+        });
+    }
+
+    form.reset();
+});
+
+function loadFarmers(){
+    const email = localStorage.getItem("userEmail");
+
+    fetch(`/api/farmers?email=${email}`)
+    .then(res=>res.json())
+    .then(data=>{
+
+        // Dashboard Stats
+        const totalFarmers = data.length;
+        const totalProfit = data.reduce((sum, f) => sum + f.estimatedProfit, 0);
+        const totalWater = data.reduce((sum, f) => sum + f.waterRequired, 0);
+        const totalProfitFormatted = totalProfit.toLocaleString("en-IN");
+        document.getElementById("stats").innerHTML = `
+            <div class="stat-card">
+                <h4>Total Farmers</h4>
+                <p>${totalFarmers}</p>
+            </div>
+            <div class="stat-card">
+                <h4>Total Profit</h4>
+                <p>₹ ${totalProfitFormatted}</p>
+            </div>
+            <div class="stat-card">
+                <h4>Total Water</h4>
+                <p>${totalWater}</p>
+            </div>
+        `;
+
+        // Farmer Cards
+        const container = document.getElementById("farmerTable");
+        container.innerHTML = "";
+
+        data.forEach(farmer => {
+            container.innerHTML += `
+                <div class="farmer-card">
+                    <h3>${farmer.cropName}</h3>
+                    <p><b>Land:</b> ${farmer.landArea}</p>
+                    <p><b>Soil:</b> ${farmer.soilType}</p>
+                    <p><b>Water:</b> ${farmer.waterRequired}</p>
+                    <p><b>Profit:</b> ${farmer.estimatedProfit}</p>
+                    <p><b>Fertilizer:</b> ${farmer.fertilizerSuggestion}</p>
+                    <div class="card-buttons">
+                        <button class="edit-btn" onclick="editFarmer(${farmer.id})">Edit</button>
+                        <button class="delete-btn" onclick="deleteFarmer(${farmer.id})">Delete</button>
+                    </div>
+                </div>
+            `;
+        });
+
+    });
+}
+function loadWeather(){
+
+    fetch("/api/weather?city=Rajahmundry")
+    .then(res => res.json())
+    .then(data => {
+
+        const temp = data.main.temp;
+        const humidity = data.main.humidity;
+        const icon = data.weather[0].icon;
+        const condition = data.weather[0].main;   // <-- ADD THIS
+
+        document.getElementById("weatherCard").innerHTML = `
+            <h4>Current Weather</h4>
+            <img src="https://openweathermap.org/img/wn/${icon}@2x.png" width="60">
+            <p>🌡 Temp: ${temp} °C</p>
+            <p>💧 Humidity: ${humidity}%</p>
+            <p>☁ Condition: ${condition}</p>
+        `;
+    })
+    .catch(error => {
+        document.getElementById("weatherCard").innerHTML = 
+            "<p>Unable to load weather</p>";
+        console.error(error);
+    });
+}
+function editFarmer(id){
+    fetch(`/api/farmers?email=${localStorage.getItem("userEmail")}`)
+    .then(res=>res.json())
+    .then(data=>{
+        const farmer = data.find(f => f.id === id);
+        if(farmer){
+            showForm();
+            document.getElementById("cropName").value = farmer.cropName;
+            document.getElementById("landArea").value = farmer.landArea;
+            document.getElementById("soilType").value = farmer.soilType;
+            editingId = id;
+            document.getElementById("submitBtn").innerText="Update Farmer";
+        }
+    });
+}
+
+function deleteFarmer(id){
+    fetch(`/api/farmers/${id}`,{method:"DELETE"})
+    .then(()=> loadFarmers());
+}
+
+/* Section Switching */
+function showDashboard(){
+    hideAll();
+    document.getElementById("dashboardSection").classList.add("active");
+}
+function setActive(element){
+    document.querySelectorAll(".sidebar li")
+        .forEach(li => li.classList.remove("active"));
+    element.classList.add("active");
+}
+function showForm(){
+    hideAll();
+    document.getElementById("formSection").classList.add("active");
+}
+function showFarmers(){
+    hideAll();
+    document.getElementById("farmersSection").classList.add("active");
+}
+function hideAll(){
+    document.querySelectorAll(".section")
+    .forEach(sec => sec.classList.remove("active"));
+}
+function showAbout(){
+    hideAll();
+    document.getElementById("aboutSection").classList.add("active");
+}
+function logout(){
+    if(confirm("Are you sure you want to logout?")){
+        localStorage.clear();
+        window.location.href="login.html";
+    }
+}
+document.querySelector(".sidebar li").classList.add("active");
+loadWeather();
+loadFarmers();
+setInterval(loadWeather, 300000); // refresh every 5 minutes
+</script>
+<footer style="text-align:center; margin-top:50px; opacity:0.7;">
+    © 2026 CropLogic | Smart Irrigation System
+</footer>
+</body>
+</html>
